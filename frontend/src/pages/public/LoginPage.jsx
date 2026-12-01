@@ -8,7 +8,7 @@ import FormInput from '../../components/common/FormInput';
 import ErrorAlert from '../../components/common/ErrorAlert';
 import LoadingButton from '../../components/common/LoadingButton';
 import AuthRedirect from '../../components/common/AuthRedirect';
-
+import { Link } from 'react-router-dom';
 function LoginPage() {
 	const navigate = useNavigate();
 	const { login } = useAuth();
@@ -66,6 +66,11 @@ function LoginPage() {
 						})}
 						error={errors.password?.message}
 					/>
+					<div className="text-right">
+  				<Link to="/forgot-password" className="text-sm text-primary font-medium">
+   					 Forgot password?
+  					</Link>
+					</div>
 					<ErrorAlert message={error} />
 					<LoadingButton
 						isLoading={isSubmitting}
@@ -73,6 +78,7 @@ function LoginPage() {
 						idleText="Sign in"
 					/>
 				</form>
+				
 				<AuthRedirect
 					text="No account yet?"
 					linkText="Create one"

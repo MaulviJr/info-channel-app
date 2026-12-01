@@ -37,7 +37,8 @@ import TeacherCourses from './pages/teacher/TeacherCourses.jsx';
 import TeacherCourseModules from './pages/teacher/TeacherCourseModules.jsx';
 import TeacherCreateModule from './pages/teacher/TeacherCreateModule.jsx';
 import HomeLayout from './pages/public/HomeLayout.jsx';
-
+import ForgotPasswordPage from './pages/public/ForgetPasswordPage.jsx';
+import ResetPasswordPage from './pages/public/ResetPasswordPage.jsx';
 const router = createBrowserRouter([
 
   {
@@ -76,6 +77,8 @@ const router = createBrowserRouter([
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/signup', element: <SignUpPage /> },
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/reset-password', element: <ResetPasswordPage /> },
     ],
   },
   {

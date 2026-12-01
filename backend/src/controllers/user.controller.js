@@ -7,6 +7,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { pool } from "../db/pool.js";
 import { uploadImage } from "../utils/cloudinary.js";
 import { generateAccessToken, generateRefreshToken } from "../utils/tokens.js";
+import { sendPasswordResetEmail } from "../utils/mailer.js";
 import { getProfileCompletion } from "../services/studentProfile.service.js";
 import {
     createStudentProfile,
@@ -26,6 +27,9 @@ import {
     getStudentsForTeacher,
     getCoursePopularityForTeacher,
     getTeacherStats,
+    setResetToken, 
+    findUserByResetTokenHash, 
+    updatePasswordAndClearToken
    
 } from "../repositories/user.repository.js";
 import {
@@ -34,6 +38,9 @@ import {
      getCourseStudents
 } from "../repositories/course.repository.js";
 import jwt from "jsonwebtoken";
+
+
+
 const emptyToUndefined = (value) => {
     if (typeof value !== "string") {
         return value;
@@ -1045,6 +1052,94 @@ const getFullStudentProfile = asyncHandler(async (req, res) => {
 });
 
 
+// backend/src/controllers/user.controller.js — add these
+
+ // already imported at top of file
+
+const forgotPasswordSchema = z.object({
+    email: z.string().trim().email("Invalid email"),
+});
+
+const resetPasswordSchema = z.object({
+    token: z.string().min(1, "Token is required"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
+});
+
+const hashToken = (token) =>
+    crypto.createHash("sha256").update(token).digest("hex");
+
+const forgotPassword = asyncHandler(async (req, res) => {
+    const parsed = forgotPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "Validation failed", parsed.error.issues);
+    }
+    const { email } = parsed.data;
+
+    const client = await pool.connect();
+    try {
+        const userResult = await findOneUserByEmail(client, email);
+
+        // Always return 200 — don't reveal whether the email exists
+        if (userResult.rowCount === 0) {
+            return res.status(200).json(
+                new ApiResponse(200, null, "If that email exists, a reset link has been sent")
+            );
+        }
+
+        const user = userResult.rows[0];
+        const rawToken = crypto.randomBytes(32).toString("hex");
+        const tokenHash = hashToken(rawToken);
+        const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 min
+
+        await setResetToken(client, user.id, tokenHash, expiresAt);
+
+        const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${rawToken}`;
+        await sendPasswordResetEmail(user.email, resetUrl);
+
+        return res.status(200).json(
+            new ApiResponse(200, null, "If that email exists, a reset link has been sent")
+        );
+    } finally {
+        client.release();
+    }
+});
+
+const resetPassword = asyncHandler(async (req, res) => {
+    const parsed = resetPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "Validation failed", parsed.error.issues);
+    }
+    const { token, password } = parsed.data;
+    const tokenHash = hashToken(token);
+
+    const client = await pool.connect();
+    try {
+        const userResult = await findUserByResetTokenHash(client, tokenHash);
+        if (userResult.rowCount === 0) {
+            throw new ApiError(400, "Reset link is invalid or has expired");
+        }
+
+        const user = userResult.rows[0];
+        const passwordHash = await bcrypt.hash(password, 10);
+
+        await client.query("BEGIN");
+        await updatePasswordAndClearToken(client, user.id, passwordHash);
+        // Optional: also invalidate existing refresh token so old sessions are killed
+        await updateUserRefreshToken(client, user.id, null, null);
+        await client.query("COMMIT");
+
+        return res.status(200).json(
+            new ApiResponse(200, null, "Password reset successful. You can now log in.")
+        );
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+});
+
+
 export {
     registerUser,
     loginUser,
@@ -1074,4 +1169,9 @@ export {
     listTeacherStudents,
     getTeacherStatsHandler,
     getTeacherChartsHandler,
+
+    //password reset controllers
+    forgotPassword,
+    resetPassword,
+    
 }

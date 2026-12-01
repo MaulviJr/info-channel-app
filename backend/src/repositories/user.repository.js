@@ -227,3 +227,24 @@ WHERE c.instructor_id = $1
 GROUP BY c.id, c.title
 ORDER BY students DESC;` , [teacherId]
     );
+
+
+export const setResetToken = (client, userId, tokenHash, expiresAt) =>
+    client.query(
+        "UPDATE users SET reset_password_token = $1, reset_password_expires_at = $2 WHERE id = $3",
+        [tokenHash, expiresAt, userId]
+    );
+
+export const findUserByResetTokenHash = (client, tokenHash) =>
+    client.query(
+        "SELECT id, email FROM users WHERE reset_password_token = $1 AND reset_password_expires_at > NOW()",
+        [tokenHash]
+    );
+
+export const updatePasswordAndClearToken = (client, userId, passwordHash) =>
+    client.query(
+        `UPDATE users
+         SET password_hash = $1, reset_password_token = NULL, reset_password_expires_at = NULL
+         WHERE id = $2`,
+        [passwordHash, userId]
+    );

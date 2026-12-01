@@ -23,7 +23,9 @@ import {
 	getAdminStatsHandler,
 	getAdminChartsHandler,
 	getTeacherStatsHandler,
-	getTeacherChartsHandler
+	getTeacherChartsHandler,
+	forgotPassword,
+	resetPassword
 } from "../controllers/user.controller.js";
 import { upload } from "../middlewares/multer.middleware.js";
 import { requireRole, verifyJWT } from "../middlewares/auth.middleware.js";
@@ -91,5 +93,8 @@ router
 	.get(verifyJWT, requireRole("teacher"), listTeacherStudents);
 router.route("/teacher/stats").get(verifyJWT, requireRole("teacher"), getTeacherStatsHandler);
 router.route("/teacher/charts").get(verifyJWT, requireRole("teacher"), getTeacherChartsHandler);
+
+router.route("/forgot-password").post(forgotPassword);
+router.route("/reset-password").post(resetPassword);
 
 export default router;
