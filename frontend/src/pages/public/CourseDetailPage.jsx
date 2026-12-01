@@ -77,7 +77,7 @@ const CourseDetailPage = () => {
 
   if (courseQuery.isLoading) {
     return (
-      <div className="p-6 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8 animate-pulse">
+      <div className="px-6 pt-20 pb-6 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8 animate-pulse">
         <div className="lg:col-span-2 space-y-6">
           <div className="h-10 bg-muted rounded w-3/4" />
           <div className="h-4 bg-muted rounded w-1/4" />
@@ -90,7 +90,7 @@ const CourseDetailPage = () => {
 
   if (courseQuery.isError || !course) {
     return (
-      <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 pt-14">
         <RefreshCw className="w-10 h-10 text-muted-foreground/50" />
         <h2 className="text-xl font-semibold">Course Not Found</h2>
         <div className="text-sm text-muted-foreground">
@@ -108,7 +108,7 @@ const CourseDetailPage = () => {
   const displayDesc = course.course_description || course.description;
 
   return (
-    <div className="max-w-6xl mx-auto p-6 flex flex-col gap-8 relative">
+    <div className="max-w-6xl mx-auto px-6 pt-20 pb-6 flex flex-col gap-8 relative">
       {/* Layout Strategy: 
         Left side (lg:col-span-2) for Title, Description, and Modules 
         Right side (lg:col-span-1) for sticky pricing/enrollment card
@@ -205,7 +205,7 @@ const CourseDetailPage = () => {
         </div>
 
         {/* Sticky Sidebar Area */}
-        <div className="lg:col-span-1 sticky top-6">
+        <div className="lg:col-span-1 sticky top-20">
           <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-sm flex flex-col">
             
             {/* Thumbnail */}

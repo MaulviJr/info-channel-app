@@ -13,7 +13,7 @@ const CoursesPage = () => {
 
   if (coursesQuery.isLoading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 p-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 px-6 pt-20 pb-6">
         {[0, 1, 2, 3, 4, 5].map((item) => (
           <div
             key={item}
@@ -26,7 +26,7 @@ const CoursesPage = () => {
 
   if (coursesQuery.isError) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 gap-3">
+      <div className="flex flex-col items-center justify-center min-h-64 gap-3 pt-14">
         <RefreshCw className="w-8 h-8 text-muted-foreground/60" />
         <div className="text-sm text-muted-foreground">
           Something went wrong. Please refresh the page.
@@ -36,7 +36,7 @@ const CoursesPage = () => {
   }
 
   return (
-    <div className="p-6 flex flex-col gap-6">
+    <div className="px-6 pt-20 pb-6 flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-lg font-semibold text-foreground">Available Courses</h1>

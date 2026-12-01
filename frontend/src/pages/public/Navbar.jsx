@@ -1,10 +1,13 @@
 // components/Navbar.jsx
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import logoUrl from "../../assets/Info_logo.svg";
+import { useAuth } from "../../hooks/useAuth";
+import getDashboardByRole from "../../utils/getDashboardByRole";
 
 export default function Navbar() {
     const [scrolled, setScrolled] = useState(false);
+    const { isAuthenticated, user } = useAuth();
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 60);
@@ -54,16 +57,26 @@ export default function Navbar() {
                         </a>
                     ))}
 
-                    <a href="/login" className="text-[14px] font-medium text-(--foreground) transition-colors duration-200 hover:opacity-75">
-                        Login
-                    </a>
-
-                    <a
-                        href="/signup"
-                        className="rounded-full bg-(--foreground) px-4.5 py-2 text-[14px] font-medium text-white shadow-[0_10px_24px_rgba(41,56,144,0.18)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_rgba(41,56,144,0.22)]"
-                    >
-                        Register
-                    </a>
+                    {isAuthenticated ? (
+                        <Link
+                            to={getDashboardByRole(user?.role)}
+                            className="rounded-full bg-(--foreground) px-4.5 py-2 text-[14px] font-medium text-white shadow-[0_10px_24px_rgba(41,56,144,0.18)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_rgba(41,56,144,0.22)]"
+                        >
+                            Go to Dashboard
+                        </Link>
+                    ) : (
+                        <>
+                            <Link to="/login" className="text-[14px] font-medium text-(--foreground) transition-colors duration-200 hover:opacity-75">
+                                Login
+                            </Link>
+                            <Link
+                                to="/signup"
+                                className="rounded-full bg-(--foreground) px-4.5 py-2 text-[14px] font-medium text-white shadow-[0_10px_24px_rgba(41,56,144,0.18)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_rgba(41,56,144,0.22)]"
+                            >
+                                Register
+                            </Link>
+                        </>
+                    )}
                 </nav>
             </div>
         </header>
