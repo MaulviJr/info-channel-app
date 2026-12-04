@@ -205,6 +205,13 @@ const AdminCoursesPage = () => {
                         <Button
                           variant="outline"
                           size="sm"
+                          onClick={() => navigate(`/admin/courses/${course.id}/modules`)}
+                        >
+                          Manage Modules
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => navigate(`/admin/courses/${course.id}/edit`)}
                         >
                           Edit

@@ -117,6 +117,7 @@ const router = createBrowserRouter([
           { path: 'courses', element: <AdminCoursesPage /> },
           { path: 'courses/new', element: <AdminCourseFormPage /> },
           { path: 'courses/:id/edit', element: <AdminCourseFormPage /> },
+          { path: 'courses/:id/modules', element: <TeacherCourseModules /> },
           { path: 'enrollments', element: <AdminEnrollmentsPage /> },
           { path: 'students', element: <AdminStudentsPage /> },
           { path: 'students/:id', element: <AdminStudentDetailPage /> },

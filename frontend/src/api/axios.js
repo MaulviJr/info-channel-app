@@ -29,7 +29,8 @@ api.interceptors.response.use(
 
     if (status === 401 && originalRequest && !originalRequest._retry) {
       const isRefreshRequest = originalRequest.url?.includes('/users/refresh-token');
-      if (isRefreshRequest) {
+      const isLoginRequest = originalRequest.url?.includes('/users/login');
+      if (isRefreshRequest || isLoginRequest) {
         return Promise.reject(error);
       }
 

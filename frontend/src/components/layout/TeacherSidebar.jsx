@@ -1,13 +1,12 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import {
   BarChart2,
   BookOpen,
   ClipboardList,
   LayoutDashboard,
-  LogOut,
   User,
 } from 'lucide-react';
-import { useAuth } from '../../hooks/useAuth';
+import LogoutButton from './LogoutButton';
 
 const navItems = [
   { to: '/teacher', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -18,9 +17,6 @@ const navItems = [
 ];
 
 function TeacherSidebar() {
-  const { logout } = useAuth();
-  const navigate = useNavigate();
-
   const linkBase = 'flex items-center gap-3 px-3 py-2.5 text-sm transition-colors rounded-lg';
 
   return (
@@ -52,17 +48,7 @@ function TeacherSidebar() {
         })}
       </nav>
       <div className="p-3 border-t border-sidebar-border">
-        <button
-          type="button"
-          onClick={async () => {
-            await logout();
-            navigate('/login', { replace: true });
-          }}
-          className="flex items-center gap-3 px-3 py-2.5 text-sm text-sidebar-foreground/60 hover:text-sidebar-foreground w-full rounded-lg hover:bg-sidebar-accent/40"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>Logout</span>
-        </button>
+        <LogoutButton />
       </div>
     </aside>
   );

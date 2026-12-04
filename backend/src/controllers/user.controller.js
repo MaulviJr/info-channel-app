@@ -402,7 +402,7 @@ const loginSchema = z.object({
 
 const loginUser = asyncHandler(async (req, res) => {
     const parsed = loginSchema.safeParse(req.body);
-    console.log("Login request body:", req.body);
+   
     if (!parsed.success) {
         throw new ApiError(400, "Validation failed", parsed.error.issues);
     }

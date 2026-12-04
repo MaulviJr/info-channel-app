@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import { query } from "./db/pool.js";
 import cookieParser from "cookie-parser";
+import { ApiError } from "./utils/ApiError.js";
 const app = express();
 
 app.set("trust proxy", 1);
@@ -38,6 +39,35 @@ app.get("/health", (req, res) => {
 		service: "info-backend",
 		uptime: process.uptime(),
 		timestamp: new Date().toISOString(),
+	});
+});
+
+app.use((error, req, res, next) => {
+	if (res.headersSent) {
+		return next(error);
+	}
+
+	const candidateStatus = error.statusCode ?? error.status;
+	const statusCode =
+		Number.isInteger(candidateStatus) && candidateStatus >= 400 && candidateStatus <= 599
+			? candidateStatus
+			: 500;
+	const isApiError = error instanceof ApiError;
+	const message =
+		statusCode >= 500
+			? "Internal Server Error"
+			: error.message || "Something went wrong";
+
+	if (statusCode >= 500) {
+		console.error(`Request failed: ${req.method} ${req.originalUrl}`, error);
+	}
+
+	return res.status(statusCode).json({
+		statusCode,
+		data: null,
+		success: false,
+		message,
+		error: isApiError && statusCode < 500 ? error.error : [],
 	});
 });
 

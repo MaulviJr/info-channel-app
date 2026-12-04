@@ -30,7 +30,7 @@ router.route("/create-course").post(
 );
 router
 	.route("/:id")
-	.put(verifyJWT, requireRole("teacher"), updateCourse)
+	.put(verifyJWT, requireRole("teacher","admin"), updateCourse)
 	.delete(verifyJWT, requireRole("admin"), deleteCourse);
 
 // Admin
