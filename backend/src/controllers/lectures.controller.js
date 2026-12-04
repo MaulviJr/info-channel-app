@@ -13,11 +13,11 @@ const getLecturesForModule = asyncHandler(async (req, res) => {
     );
 });
 
-// GET /api/v1/lectures/:id
+// GET /api/v1/lectures/:lectureId
 const getLecture = asyncHandler(async (req, res) => {
-    const { id } = req.params;
+    const { lectureId } = req.params;
     
-    const lecture = await lectureService.getLectureById(id);
+    const lecture = await lectureService.getLectureById(lectureId, req.user);
     
     return res.status(200).json(
         new ApiResponse(200, { lecture }, "Lecture fetched successfully")
@@ -28,8 +28,8 @@ const getLecture = asyncHandler(async (req, res) => {
 // Body: { courseId, moduleId, title, position, isPreview, durationSec }
 // File: video file (optional, handled by multer)
 const createLecture = asyncHandler(async (req, res) => {
-    // We pass req.body for the text data, and req.file?.path for the video upload
-    const lecture = await lectureService.createLecture(req.body, req.file?.path);
+    const data = { ...req.body, moduleId: req.params.moduleId };
+    const lecture = await lectureService.createLecture(data, req.user);
     
     return res.status(201).json(
         new ApiResponse(201, { lecture }, "Lecture created successfully")
@@ -43,7 +43,7 @@ const updateLecture = asyncHandler(async (req, res) => {
      console.log('Received reorder request with body in update:', req.body);
     const { lectureId } = req.params;
     // console.log(req.params);
-    const lecture = await lectureService.updateLectureDetails(lectureId, req.body);
+    const lecture = await lectureService.updateLectureDetails(lectureId, req.body, req.user);
     
     return res.status(200).json(
         new ApiResponse(200, { lecture }, "Lecture updated successfully")
@@ -57,7 +57,7 @@ const reorderLecture = asyncHandler(async (req, res) => {
     const { lectureId,newPosition } = req.body;
     // const {  } = req.body;
     
-    const updatedLecture = await lectureService.updateLecturePosition(lectureId, newPosition);
+    const updatedLecture = await lectureService.updateLecturePosition(lectureId, newPosition, req.user);
     
     return res.status(200).json(
         new ApiResponse(200, { lecture: updatedLecture }, "Lecture position updated")
@@ -68,7 +68,7 @@ const reorderLecture = asyncHandler(async (req, res) => {
 const deleteLecture = asyncHandler(async (req, res) => {
     const { lectureId } = req.params;
     
-    await lectureService.deleteLecture(lectureId);
+    await lectureService.deleteLecture(lectureId, req.user);
     
     return res.status(200).json(
         new ApiResponse(200, null, "Lecture deleted successfully")

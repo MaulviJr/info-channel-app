@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { ApiError } from "../utils/ApiError.js";
 import {pool} from "../db/pool.js";
+import { verifyEnrollment } from "../repositories/enrollment.repository.js";
+import { findModuleById } from "../repositories/modules.repository.js";
+import { assertCourseOwnerOrAdmin } from "./courseAccess.service.js";
 // Assuming you have an upload helper like this in your cloudinary.js
 import { uploadVideo } from "../utils/cloudinary.js"; 
 import {
     findLecturesByModuleId,
-    findLectureById,
+    findLectureForAccessById,
     insertLecture,
     updateLectureById,
     reorderLecturesInDb,
@@ -45,46 +48,82 @@ class LectureService {
         }
     }
 
-    async getLectureById(lectureId) {
+    async getLectureById(lectureId, user) {
+        if (!user?.id) {
+            throw new ApiError(401, "Unauthorized");
+        }
+
         const client = await pool.connect();
         try {
-            const { rows } = await findLectureById(client, lectureId);
+            const { rows } = await findLectureForAccessById(client, lectureId);
             if (rows.length === 0) throw new ApiError(404, "Lecture not found");
-            return rows[0];
+
+            const lecture = rows[0];
+            const isCourseOwner =
+                user.role === "teacher" &&
+                lecture.course_instructor_id === user.id;
+            const canView =
+                user.role === "admin" ||
+                lecture.is_preview ||
+                isCourseOwner ||
+                await verifyEnrollment(client, user.id, lecture.course_id);
+
+            if (!canView) {
+                throw new ApiError(403, "You do not have access to this lecture");
+            }
+
+            const { course_instructor_id, ...lectureDetails } = lecture;
+            return lectureDetails;
         } finally {
             client.release();
         }
     }
 
-    async createLecture(data) {
-    console.log('Creating lecture with data:', data);
-    
-    // Make sure your createLectureSchema (Zod/Joi) is updated to accept videoUrl as a string
-    const parsed = createLectureSchema.safeParse(data);
-    if (!parsed.success) {
-        throw new ApiError(400, "Validation failed", parsed.error.issues);
-    }
-
-    // Default durationSec to 0 if not provided, since we can't fetch it from Cloudinary anymore
-    let { courseId, title, moduleId, isPreview = false, videoUrl, durationSec = 0 } = parsed.data;
-
-    const client = await pool.connect();
-    try {
-        const { rows } = await insertLecture(
-            client, moduleId, courseId, title, videoUrl, durationSec, isPreview
-        );
-        return rows[0];
-    } catch (error) {
-        if (error.code === '23505') {
-            throw new ApiError(400, "A lecture already exists at this position in this module.");
+    async createLecture(data, user) {
+        const parsed = createLectureSchema.safeParse(data);
+        if (!parsed.success) {
+            throw new ApiError(400, "Validation failed", parsed.error.issues);
         }
-        throw new ApiError(500, `Database error: ${error.message}`);
-    } finally {
-        client.release();
-    }
-}
 
-    async updateLectureDetails(lectureId, data) {
+        const {
+            courseId,
+            title,
+            moduleId,
+            isPreview = false,
+            videoUrl,
+            durationSec = 0
+        } = parsed.data;
+
+        const client = await pool.connect();
+        try {
+            const { rows: modules } = await findModuleById(client, moduleId);
+            if (modules.length === 0) {
+                throw new ApiError(404, "Module not found");
+            }
+
+            const moduleCourseId = modules[0].course_id;
+            if (moduleCourseId.toLowerCase() !== courseId.toLowerCase()) {
+                throw new ApiError(400, "Module does not belong to the specified course");
+            }
+            await assertCourseOwnerOrAdmin(client, moduleCourseId, user);
+
+            const { rows } = await insertLecture(
+                client, moduleId, moduleCourseId, title, videoUrl, durationSec, isPreview
+            );
+            return rows[0];
+        } catch (error) {
+            if (error instanceof ApiError) throw error;
+            if (error.code === "23505") {
+                throw new ApiError(400, "A lecture already exists at this position in this module.");
+            }
+            console.error("Error creating lecture:", error);
+            throw new ApiError(500, "Failed to create lecture");
+        } finally {
+            client.release();
+        }
+    }
+
+    async updateLectureDetails(lectureId, data, user) {
         const parsed = updateLectureSchema.safeParse(data);
         if (!parsed.success) {
             throw new ApiError(400, "Validation failed", parsed.error.issues);
@@ -94,9 +133,10 @@ class LectureService {
         try {
             // 1. Get existing lecture to fall back on current values if not provided
             console.log(`Updating lecture ${lectureId} with data:`, data);
-            const { rows: existingRows } = await findLectureById(client, lectureId);
+            const { rows: existingRows } = await findLectureForAccessById(client, lectureId);
             if (existingRows.length === 0) throw new ApiError(404, "Lecture not found");
             const existing = existingRows[0];
+            await assertCourseOwnerOrAdmin(client, existing.course_id, user);
 
             let videoUrl = parsed.data.videoUrl ?? existing.video_url;
             let durationSec = parsed.data.durationSec ?? existing.duration_sec;
@@ -124,23 +164,26 @@ class LectureService {
         }
     }
 
-    async updateLecturePosition(lectureId, newPosition) {
+    async updateLecturePosition(lectureId, newPosition, user) {
         newPosition = Number(newPosition);
         if (!Number.isInteger(newPosition) || newPosition < 1) {
             throw new ApiError(400, "Position must be a positive integer");
         }
 
         const client = await pool.connect();
+        let transactionStarted = false;
         try {
-            const { rows } = await findLectureById(client, lectureId);
+            const { rows } = await findLectureForAccessById(client, lectureId);
             if (rows.length === 0) throw new ApiError(404, "Lecture not found");
             
             const lecture = rows[0];
+            await assertCourseOwnerOrAdmin(client, lecture.course_id, user);
             
             // If position isn't changing, do nothing to save DB load
             if (lecture.position === newPosition) return lecture;
 
             await client.query('BEGIN');
+            transactionStarted = true;
             const updatedLecture = await reorderLecturesInDb(
                 client, 
                 lecture.module_id, // Notice we scope this to the module_id
@@ -149,10 +192,14 @@ class LectureService {
                 newPosition
             );
             await client.query('COMMIT');
+            transactionStarted = false;
 
             return updatedLecture;
         } catch (error) {
-            await client.query('ROLLBACK');
+            if (transactionStarted) {
+                await client.query('ROLLBACK');
+            }
+            if (error instanceof ApiError) throw error;
             console.error("Reorder error:", error);
             throw new ApiError(500, "Failed to reorder lectures");
         } finally {
@@ -160,15 +207,18 @@ class LectureService {
         }
     }
 
-    async deleteLecture(lectureId) {
+    async deleteLecture(lectureId, user) {
         const client = await pool.connect();
+        let transactionStarted = false;
         try {
-            const { rows } = await findLectureById(client, lectureId);
+            const { rows } = await findLectureForAccessById(client, lectureId);
             if (rows.length === 0) throw new ApiError(404, "Lecture not found");
             
             const lecture = rows[0];
+            await assertCourseOwnerOrAdmin(client, lecture.course_id, user);
 
             await client.query('BEGIN');
+            transactionStarted = true;
             await deleteLectureAndShift(
                 client, 
                 lecture.module_id, 
@@ -176,9 +226,13 @@ class LectureService {
                 lecture.position
             );
             await client.query('COMMIT');
+            transactionStarted = false;
 
         } catch (error) {
-            await client.query('ROLLBACK');
+            if (transactionStarted) {
+                await client.query('ROLLBACK');
+            }
+            if (error instanceof ApiError) throw error;
             console.error("Delete shift error:", error);
             throw new ApiError(500, "Failed to delete lecture");
         } finally {

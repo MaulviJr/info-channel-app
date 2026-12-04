@@ -30,8 +30,8 @@ router.route('/module/:moduleId/create')
 // 3. DYNAMIC / WILDCARD ROUTES (Must come last)
 // ==========================================
 router.route('/:lectureId')
-  .get(getLecture)
-  .put(verifyJWT, requireRole('teacher'), updateLecture)
+  .get(verifyJWT, getLecture)
+  .put(verifyJWT, requireRole('teacher', 'admin'), updateLecture)
   .delete(verifyJWT, requireRole('admin', 'teacher'), deleteLecture);
 
 export default router;

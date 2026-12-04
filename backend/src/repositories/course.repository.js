@@ -27,6 +27,12 @@ export const findCourseById = (client, courseId) =>
         [courseId]
     );
 
+export const findCourseOwnerById = (client, courseId) =>
+    client.query(
+        "SELECT id, instructor_id FROM courses WHERE id = $1",
+        [courseId]
+    );
+
 export const findCoursesByInstructorId = (client, instructorId, limit, offset) =>
     client.query(
         `SELECT id, title, description, admission_fee, monthly_fee, is_published

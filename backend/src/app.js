@@ -32,14 +32,14 @@ app.use("/api/v1/progress", progressRouter);
 app.use("/api/v1/lectures", lectureRouter);
 app.use("/api/v1/learning", learningRoutes);
 
-// app.get("/health", (req, res) => {
-// 	res.status(200).json({
-// 		status: "ok",
-// 		service: "info-backend",
-// 		uptime: process.uptime(),
-// 		timestamp: new Date().toISOString(),
-// 	});
-// });
+app.get("/health", (req, res) => {
+	res.status(200).json({
+		status: "ok",
+		service: "info-backend",
+		uptime: process.uptime(),
+		timestamp: new Date().toISOString(),
+	});
+});
 
 // app.get("/health/db", async (req, res) => {
 // 	try {

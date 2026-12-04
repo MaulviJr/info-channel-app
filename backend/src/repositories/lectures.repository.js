@@ -18,7 +18,25 @@ export const findLecturesByCourseId = (client, courseId) =>
 // Fixed: Switched to SELECT * because your previous query forgot to fetch module_id, duration_sec, and is_preview
 export const findLectureById = (client, lectureId) =>
     client.query(
-        `SELECT * FROM lectures WHERE id = $1`,
+        `SELECT "id", "title", "position", "duration_sec", "is_preview" FROM lectures WHERE id = $1`,
+        [lectureId]
+    );
+
+export const findLectureForAccessById = (client, lectureId) =>
+    client.query(
+        `SELECT
+            l.id,
+            l.module_id,
+            l.course_id,
+            l.title,
+            l.video_url,
+            l.position,
+            l.duration_sec,
+            l.is_preview,
+            c.instructor_id AS course_instructor_id
+         FROM lectures l
+         LEFT JOIN courses c ON c.id = l.course_id
+         WHERE l.id = $1`,
         [lectureId]
     );
 
