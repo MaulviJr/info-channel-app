@@ -5,6 +5,7 @@ export const defaultCourseFormValues = {
   admission_fee: '',
   monthly_fee: '',
   board_registration: 'None',
+  thumbnail_url: '',
 };
 
 export const courseToFormValues = (course = {}) => ({
@@ -20,4 +21,5 @@ export const courseToFormValues = (course = {}) => ({
       ? String(course.monthly_fee)
       : '',
   board_registration: course.board_registration || 'None',
+  thumbnail_url: course.thumbnail_url || '',
 });

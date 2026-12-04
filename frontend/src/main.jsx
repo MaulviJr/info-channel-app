@@ -32,6 +32,7 @@ import TeacherDashboard from './pages/teacher/TeacherDashboard.jsx';
 import TeacherCourseStudentsPage from './pages/teacher/TeacherCourseStudentsPage.jsx';
 import TeacherProfilePage from './pages/teacher/TeacherProfilePage.jsx';
 import TeacherCreateCourse from './pages/teacher/TeacherCreateCourse.jsx';
+import TeacherEditCourse from './pages/teacher/TeacherEditCourse.jsx';
 import TeacherStudents from './pages/teacher/TeacherStudents.jsx';
 import TeacherCourses from './pages/teacher/TeacherCourses.jsx';
 import TeacherCourseModules from './pages/teacher/TeacherCourseModules.jsx';
@@ -136,6 +137,7 @@ const router = createBrowserRouter([
           { index: true, element: <TeacherDashboard /> },
           { path: 'courses/:id', element: <TeacherCourseStudentsPage /> },
            { path: 'courses/new', element: <TeacherCreateCourse /> },
+           { path: 'courses/:id/edit', element: <TeacherEditCourse /> },
            { path: 'my-students', element: <TeacherStudents /> },
            { path: 'courses', element: <TeacherCourses /> },
            { path: 'courses/modules/:id/*', element: <TeacherCourseModules /> },

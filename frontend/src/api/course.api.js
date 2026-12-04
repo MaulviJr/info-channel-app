@@ -1,5 +1,22 @@
 import api from './axios.js';
 
+const toCourseRequestBody = (payload) => {
+    if (!(payload.thumbnail instanceof File)) {
+        const courseData = { ...payload };
+        delete courseData.thumbnail;
+        return courseData;
+    }
+
+    const formData = new FormData();
+    Object.entries(payload).forEach(([key, value]) => {
+        if (key !== 'thumbnail' && value !== undefined && value !== null) {
+            formData.append(key, String(value));
+        }
+    });
+    formData.append('thumbnail', payload.thumbnail);
+    return formData;
+};
+
 const listCoursesAPI = async (params = {}) => {
     // params can include { page: 1, limit: 10 }
     const response = await api.get('/courses', { params });
@@ -22,12 +39,12 @@ const getCourseByIdAPI = async (courseId) => {
 };
 
 const createCourseAPI = async (payload) => {
-    const response = await api.post('/courses/create-course', payload);
+    const response = await api.post('/courses/create-course', toCourseRequestBody(payload));
     return response;
 };
 
 const updateCourseAPI = async (courseId, payload) => {
-    const response = await api.put(`/courses/${courseId}`, payload);
+    const response = await api.put(`/courses/${courseId}`, toCourseRequestBody(payload));
     return response;
 };
 

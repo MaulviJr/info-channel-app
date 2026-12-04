@@ -254,6 +254,16 @@
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { courseService } from "../services/course.service.js";
+import { unlink } from "node:fs/promises";
+
+const removeUploadedThumbnail = async (file) => {
+    if (!file?.path) return;
+    try {
+        await unlink(file.path);
+    } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+    }
+};
 
 const listCourses = asyncHandler(async (req, res) => {
     const { page, limit } = req.query;
@@ -286,21 +296,26 @@ const getCourseById = asyncHandler(async (req, res) => {
 });
 
 const createACourse = asyncHandler(async (req, res) => {
-    const course = await courseService.createCourse(req.body, req.user);
-    
-    return res.status(201).json(
-        new ApiResponse(201, { course }, "Course created successfully")
-    );
+    try {
+        const course = await courseService.createCourse(req.body, req.user, req.file);
+        return res.status(201).json(
+            new ApiResponse(201, { course }, "Course created successfully")
+        );
+    } finally {
+        await removeUploadedThumbnail(req.file);
+    }
 });
 
 const updateCourse = asyncHandler(async (req, res) => {
     const { id } = req.params;
-    
-    const course = await courseService.updateCourse(id, req.body, req.user);
-    
-    return res.status(200).json(
-        new ApiResponse(200, { course }, "Course updated successfully")
-    );
+    try {
+        const course = await courseService.updateCourse(id, req.body, req.user, req.file);
+        return res.status(200).json(
+            new ApiResponse(200, { course }, "Course updated successfully")
+        );
+    } finally {
+        await removeUploadedThumbnail(req.file);
+    }
 });
 
 const deleteCourse = asyncHandler(async (req, res) => {

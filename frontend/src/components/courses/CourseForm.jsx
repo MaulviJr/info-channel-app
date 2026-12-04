@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Button from '../common/Button';
 import ErrorAlert from '../common/ErrorAlert';
 import FormInput from '../common/FormInput';
@@ -15,6 +15,35 @@ const CourseForm = ({
   onCancel,
 }) => {
   const [formState, setFormState] = useState(() => courseToFormValues(initialValues));
+  const [thumbnailFile, setThumbnailFile] = useState(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState(
+    () => initialValues.thumbnail_url || ''
+  );
+  const thumbnailPreviewRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (thumbnailPreviewRef.current) {
+        URL.revokeObjectURL(thumbnailPreviewRef.current);
+      }
+    };
+  }, []);
+
+  const handleThumbnailChange = (event) => {
+    const file = event.target.files?.[0] || null;
+    if (thumbnailPreviewRef.current) {
+      URL.revokeObjectURL(thumbnailPreviewRef.current);
+      thumbnailPreviewRef.current = null;
+    }
+
+    setThumbnailFile(file);
+    if (file) {
+      thumbnailPreviewRef.current = URL.createObjectURL(file);
+      setThumbnailPreview(thumbnailPreviewRef.current);
+    } else {
+      setThumbnailPreview(formState.thumbnail_url || '');
+    }
+  };
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -35,6 +64,7 @@ const CourseForm = ({
       admission_fee: Number(formState.admission_fee) || 0,
       monthly_fee: Number(formState.monthly_fee) || 0,
       board_registration: formState.board_registration,
+      thumbnail: thumbnailFile || undefined,
     });
   };
 
@@ -147,6 +177,32 @@ const CourseForm = ({
             <option value="SDC">SDC</option>
             <option value="SBTE">SBTE</option>
           </select>
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <label className="text-sm font-medium" htmlFor="thumbnail">
+              Course Thumbnail
+            </label>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Choose an image to represent this course. Leave it unchanged to keep the current thumbnail.
+            </p>
+          </div>
+          {thumbnailPreview && (
+            <img
+              src={thumbnailPreview}
+              alt="Course thumbnail preview"
+              className="h-40 w-full max-w-sm rounded-lg border border-border object-cover"
+            />
+          )}
+          <input
+            id="thumbnail"
+            name="thumbnail"
+            type="file"
+            accept="image/*"
+            onChange={handleThumbnailChange}
+            className="block w-full max-w-sm text-sm text-muted-foreground file:mr-4 file:rounded-lg file:border-0 file:bg-primary/10 file:px-4 file:py-2 file:font-medium file:text-primary hover:file:bg-primary/15"
+          />
         </div>
 
         <div className="flex justify-end gap-3">

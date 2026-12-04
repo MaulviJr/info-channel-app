@@ -1,6 +1,7 @@
 export const findAllPublishedCourses = (client, limit, offset) =>
     client.query(
-        `SELECT c.id, c.title, c.description, c.admission_fee, c.monthly_fee, u.name AS instructor_name
+        `SELECT c.id, c.title, c.description, c.admission_fee, c.monthly_fee,
+                c.thumbnail_url, c.instructor_id, u.name AS instructor_name
          FROM courses c
          JOIN users u ON c.instructor_id = u.id
          WHERE c.is_published = true
@@ -19,7 +20,8 @@ export const findAllCourses = (client, limit, offset) =>
 
 export const findCourseById = (client, courseId) =>
     client.query(
-        `SELECT c.id, c.title, c.description, c.admission_fee, c.monthly_fee, c.instructor_id,
+        `SELECT c.id, c.title, c.description, c.admission_fee, c.monthly_fee,
+                c.board_registration, c.thumbnail_url, c.instructor_id,
                 c.is_published, u.name AS instructor_name
          FROM courses c
          JOIN users u ON c.instructor_id = u.id

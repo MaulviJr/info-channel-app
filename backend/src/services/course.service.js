@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ApiError } from "../utils/ApiError.js";
+import { uploadImage } from "../utils/cloudinary.js";
 import { pool } from "../db/pool.js";
 import {
     findAllPublishedCourses,
@@ -28,8 +29,8 @@ const courseSchema = z.object({
         nullToUndefined,
         z.enum(["SDC", "SBTE", "None"]).optional()
     ),
-    admission_fee: z.preprocess(nullToUndefined, z.number().min(0)),
-    monthly_fee: z.preprocess(nullToUndefined, z.number().min(0)),
+    admission_fee: z.preprocess(nullToUndefined, z.coerce.number().min(0)),
+    monthly_fee: z.preprocess(nullToUndefined, z.coerce.number().min(0)),
     thumbnail_url: z.preprocess(nullToUndefined, z.string().url().optional())
 });
 
@@ -71,7 +72,7 @@ class CourseService {
         }
     }
 
-    async createCourse(courseData, user) {
+    async createCourse(courseData, user, thumbnailFile) {
         const parsed = courseSchema.safeParse(courseData);
         if (!parsed.success) {
             throw new ApiError(400, "Validation failed", parsed.error.issues);
@@ -80,6 +81,18 @@ class CourseService {
         const instructorId = user?.id;
         if (!instructorId) {
             throw new ApiError(401, "Unable to identify instructor");
+        }
+
+        if (thumbnailFile && !thumbnailFile.mimetype.startsWith("image/")) {
+            throw new ApiError(400, "Course thumbnail must be an image");
+        }
+
+        if (thumbnailFile) {
+            const uploadedThumbnail = await uploadImage(thumbnailFile.path);
+            if (!uploadedThumbnail?.secure_url) {
+                throw new ApiError(502, "Course thumbnail upload failed");
+            }
+            parsed.data.thumbnail_url = uploadedThumbnail.secure_url;
         }
 
         const client = await pool.connect();
@@ -91,7 +104,7 @@ class CourseService {
         }
     }
 
-    async updateCourse(id, courseData, user) {
+    async updateCourse(id, courseData, user, thumbnailFile) {
         const parsed = courseSchema.partial().safeParse(courseData);
         if (!parsed.success) {
             throw new ApiError(400, "Validation failed", parsed.error.issues);
@@ -111,13 +124,26 @@ class CourseService {
                 throw new ApiError(403, "Forbidden: You don't have permission to update this course");
             }
 
+            if (thumbnailFile && !thumbnailFile.mimetype.startsWith("image/")) {
+                throw new ApiError(400, "Course thumbnail must be an image");
+            }
+
+            let thumbnailUrl = parsed.data.thumbnail_url ?? course.thumbnail_url;
+            if (thumbnailFile) {
+                const uploadedThumbnail = await uploadImage(thumbnailFile.path);
+                if (!uploadedThumbnail?.secure_url) {
+                    throw new ApiError(502, "Course thumbnail upload failed");
+                }
+                thumbnailUrl = uploadedThumbnail.secure_url;
+            }
+
             const updatePayload = {
                 title: parsed.data.title ?? course.title,
                 description: parsed.data.description ?? course.description,
                 board_registration: parsed.data.board_registration ?? course.board_registration,
                 admission_fee: parsed.data.admission_fee ?? course.admission_fee,
                 monthly_fee: parsed.data.monthly_fee ?? course.monthly_fee,
-                thumbnail_url: parsed.data.thumbnail_url ?? course.thumbnail_url,
+                thumbnail_url: thumbnailUrl,
             };
 
             const { rows: updatedRows } = await updateCourseInRepo(client, id, updatePayload);

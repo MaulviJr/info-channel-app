@@ -128,6 +128,13 @@ const TeacherCourses = () => {
                 </div>
 {/* I want buttons as a stack */}
                 <div className="flex flex-col gap-2">
+  <Button
+    variant="outline"
+    size="sm"
+    onClick={() => navigate(`/teacher/courses/${course.id}/edit`)}
+  >
+    Edit Course
+  </Button>
                   <Button
                     variant="outline"
                     size="sm"

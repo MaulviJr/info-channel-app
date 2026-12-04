@@ -10,6 +10,7 @@ import {
 	findCourseWithModulesAndLectures
 } from "../controllers/course.controller.js";
 import { requireRole, verifyJWT } from "../middlewares/auth.middleware.js";
+import { upload } from "../middlewares/multer.middleware.js";
 
 const router = Router();
 
@@ -26,11 +27,12 @@ router.route("/:id").get(getCourseById);
 router.route("/create-course").post(
   verifyJWT,
   requireRole("teacher", "admin"),
+  upload.single("thumbnail"),
   createACourse
 );
 router
 	.route("/:id")
-	.put(verifyJWT, requireRole("teacher","admin"), updateCourse)
+	.put(verifyJWT, requireRole("teacher","admin"), upload.single("thumbnail"), updateCourse)
 	.delete(verifyJWT, requireRole("admin"), deleteCourse);
 
 // Admin
